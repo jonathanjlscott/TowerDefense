@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
-const audioState = { oscillators: [], gains: [], context: null }
+const audioState = { oscillators: [], gains: [], filters: [], context: null }
 
 class FakeAudioParam {
   constructor() {
@@ -18,6 +18,7 @@ class FakeAudioNode {
   constructor() {
     this.gain = new FakeAudioParam()
     this.frequency = new FakeAudioParam()
+    this.detune = new FakeAudioParam()
     this.threshold = new FakeAudioParam()
     this.knee = new FakeAudioParam()
     this.ratio = new FakeAudioParam()
@@ -43,6 +44,11 @@ class FakeAudioContext {
 
   createGain() { return new FakeAudioNode() }
   createDynamicsCompressor() { return new FakeAudioNode() }
+  createBiquadFilter() {
+    const filter = new FakeAudioNode()
+    audioState.filters.push(filter)
+    return filter
+  }
   createOscillator() {
     const oscillator = new FakeAudioNode()
     audioState.oscillators.push(oscillator)
@@ -69,6 +75,22 @@ test("requires a user gesture, then creates audible cue nodes and resumes safely
   assert.equal(audio.playSound("audioTest"), true)
   assert.equal(audioState.oscillators.length, 3)
   assert.ok(audioState.gains.some((gain) => gain.connections.length > 0))
+})
+
+test("sci-fi firing cues synthesize layered frequency sweeps and filtered textures", async () => {
+  const startingOscillators = audioState.oscillators.length
+  const startingFilters = audioState.filters.length
+
+  assert.equal(audio.playSound("piercingFire"), true)
+  assert.equal(audio.playSound("boss"), true)
+  const newOscillators = audioState.oscillators.slice(startingOscillators)
+  const newFilters = audioState.filters.slice(startingFilters)
+
+  assert.equal(newOscillators.length, 7)
+  assert.ok(newOscillators.some((oscillator) => oscillator.frequency.value < 200))
+  assert.ok(newOscillators.some((oscillator) => oscillator.detune.value !== 0))
+  assert.ok(newFilters.length >= 4)
+  assert.ok(newFilters.every((filter) => filter.connections.length > 0))
 })
 
 test("mute and effects volume apply immediately; stopping suspends and clears active voices", async () => {

@@ -147,25 +147,50 @@ export function playSound(soundId) {
   const activeVoice = { gain: voice, oscillators: [], timer: null }
   activeVoices.add(activeVoice)
 
-  definition.notes.forEach((frequency, index) => {
+  const layers = definition.layers ?? definition.notes.map((frequency, index) => ({
+    waveform: definition.waveform,
+    frequency,
+    duration: definition.duration,
+    offset: index * definition.duration * 0.72,
+    volume: definition.volume,
+  }))
+  let voiceDuration = 0
+  layers.forEach((layer) => {
+    const start = now + (layer.offset ?? 0)
+    const end = start + layer.duration
+    voiceDuration = Math.max(voiceDuration, (layer.offset ?? 0) + layer.duration)
+
     const oscillator = context.createOscillator()
-    const start = now + index * definition.duration * 0.72
-    oscillator.type = definition.waveform
-    oscillator.frequency.setValueAtTime(frequency * variation, start)
-    const noteEnvelope = context.createGain()
-    const peak = Math.min(0.8, definition.volume * variation * 2)
-    noteEnvelope.gain.setValueAtTime(0.0001, start)
-    noteEnvelope.gain.exponentialRampToValueAtTime(peak, start + 0.008)
-    noteEnvelope.gain.exponentialRampToValueAtTime(0.0001, start + definition.duration)
-    oscillator.connect(noteEnvelope)
-    noteEnvelope.connect(voice)
+    oscillator.type = layer.waveform
+    oscillator.frequency.setValueAtTime(layer.frequency * variation, start)
+    if (layer.endFrequency) {
+      oscillator.frequency.exponentialRampToValueAtTime(layer.endFrequency * variation, end)
+    }
+    if (layer.detune) oscillator.detune.setValueAtTime(layer.detune, start)
+
+    const envelope = context.createGain()
+    envelope.gain.setValueAtTime(0.0001, start)
+    envelope.gain.exponentialRampToValueAtTime(layer.volume * variation, start + 0.008)
+    envelope.gain.exponentialRampToValueAtTime(0.0001, end)
+
+    if (layer.filter) {
+      const filter = context.createBiquadFilter()
+      filter.type = "lowpass"
+      filter.frequency.setValueAtTime(layer.filter[0], start)
+      filter.frequency.exponentialRampToValueAtTime(layer.filter[1], end)
+      oscillator.connect(filter)
+      filter.connect(envelope)
+    } else {
+      oscillator.connect(envelope)
+    }
+    envelope.connect(voice)
     oscillator.start(start)
-    oscillator.stop(start + definition.duration)
+    oscillator.stop(end)
     activeVoice.oscillators.push(oscillator)
   })
   activeVoice.timer = window.setTimeout(() => {
     voice.disconnect()
     activeVoices.delete(activeVoice)
-  }, definition.duration * definition.notes.length * 1000 + 50)
+  }, voiceDuration * 1000 + 50)
   return true
 }

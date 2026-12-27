@@ -184,6 +184,114 @@ function Headquarters({ map, baseHealth }) {
   )
 }
 
+function BaseDestruction({ map }) {
+  const base = mapToWorld(map.base, map)
+  const elapsed = useRef(0)
+  const flash = useRef()
+  const fireball = useRef()
+  const shockwave = useRef()
+  const debrisRefs = useRef([])
+  const smokeRefs = useRef([])
+  const debris = useMemo(() => Array.from({ length: 10 }, (_, index) => {
+    const angle = index * Math.PI * 2 / 10 + 0.15
+    return {
+      x: Math.cos(angle),
+      z: Math.sin(angle),
+      speed: 1.7 + (index % 4) * 0.42,
+      lift: 3.2 + (index % 3) * 0.7,
+      spin: (index % 2 ? 1 : -1) * (2 + index % 3),
+    }
+  }), [])
+
+  useFrame((_, delta) => {
+    elapsed.current += delta
+    const time = elapsed.current
+
+    if (flash.current) {
+      const flashProgress = Math.min(time / 0.32, 1)
+      flash.current.scale.setScalar(0.2 + flashProgress * 2.5)
+      flash.current.material.opacity = 1 - flashProgress
+    }
+    if (fireball.current) {
+      const progress = Math.min(time / 0.9, 1)
+      fireball.current.scale.setScalar(0.15 + Math.sin(progress * Math.PI) * 1.7)
+      fireball.current.material.opacity = 1 - progress
+    }
+    if (shockwave.current) {
+      shockwave.current.scale.setScalar(0.15 + Math.min(time, 1.2) * 3.2)
+      shockwave.current.material.opacity = Math.max(0, 0.85 * (1 - time / 1.2))
+    }
+
+    debrisRefs.current.forEach((piece, index) => {
+      if (!piece) return
+      const pieceData = debris[index]
+      const age = Math.min(time, 2.2)
+      piece.position.set(
+        pieceData.x * pieceData.speed * age,
+        Math.max(0.14, 0.5 + pieceData.lift * age - 2.7 * age * age),
+        pieceData.z * pieceData.speed * age,
+      )
+      piece.rotation.set(pieceData.spin * age, pieceData.spin * age * 0.7, pieceData.spin * age * 0.45)
+      piece.material.opacity = Math.max(0, 1 - time / 2.2)
+      piece.visible = time < 2.2
+    })
+
+    smokeRefs.current.forEach((cloud, index) => {
+      if (!cloud) return
+      const age = Math.max(0, time - 0.18)
+      cloud.position.y = 0.8 + age * (0.42 + index * 0.06)
+      cloud.scale.setScalar(0.28 + age * (0.2 + index * 0.018))
+      cloud.material.opacity = Math.max(0, 0.34 * (1 - age / 5))
+      cloud.visible = age < 5
+    })
+  })
+
+  return (
+    <group position={[base.x, 0, base.z]}>
+      <mesh position={[0, 0.08, 0]} receiveShadow>
+        <cylinderGeometry args={[1.12, 1.2, 0.16, 8]} />
+        <meshStandardMaterial color="#252d30" metalness={0.55} roughness={0.85} />
+      </mesh>
+      <mesh position={[0, 0.19, 0]} rotation={[0.2, 0.55, 0]} castShadow>
+        <boxGeometry args={[0.85, 0.22, 0.58]} />
+        <meshStandardMaterial color="#4a3b35" metalness={0.48} roughness={0.78} />
+      </mesh>
+      <mesh position={[-0.38, 0.18, 0.34]} rotation={[0, -0.4, 0.3]} castShadow>
+        <dodecahedronGeometry args={[0.28, 0]} />
+        <meshStandardMaterial color="#59615d" metalness={0.6} roughness={0.72} flatShading />
+      </mesh>
+      <mesh position={[0.42, 0.17, -0.28]} rotation={[0.4, 0.8, -0.2]} castShadow>
+        <dodecahedronGeometry args={[0.24, 0]} />
+        <meshStandardMaterial color="#72513c" metalness={0.48} roughness={0.72} flatShading />
+      </mesh>
+      <mesh ref={shockwave} position={[0, 0.13, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0.72, 0.86, 48]} />
+        <meshBasicMaterial color="#75eaff" transparent opacity={0.85} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh ref={flash} position={[0, 0.95, 0]}>
+        <sphereGeometry args={[0.5, 16, 12]} />
+        <meshBasicMaterial color="#f4ffff" transparent opacity={1} />
+      </mesh>
+      <mesh ref={fireball} position={[0, 0.82, 0]}>
+        <icosahedronGeometry args={[0.6, 1]} />
+        <meshStandardMaterial color="#ff712e" emissive="#ff3c13" emissiveIntensity={2.4} roughness={0.38} transparent opacity={1} />
+      </mesh>
+      {debris.map((piece, index) => (
+        <mesh key={`base-debris-${index}`} ref={(mesh) => { debrisRefs.current[index] = mesh }}>
+          <boxGeometry args={[0.2 + (index % 3) * 0.07, 0.14 + (index % 2) * 0.08, 0.16]} />
+          <meshStandardMaterial color={index % 2 ? "#9b6844" : "#78817b"} metalness={0.52} roughness={0.72} transparent opacity={1} />
+        </mesh>
+      ))}
+      {Array.from({ length: 4 }, (_, index) => (
+        <mesh key={`base-smoke-${index}`} ref={(mesh) => { smokeRefs.current[index] = mesh }} position={[(index - 1.5) * 0.22, 0.8, (index % 2 ? 0.18 : -0.18)]}>
+          <sphereGeometry args={[0.55, 10, 8]} />
+          <meshStandardMaterial color="#394344" transparent opacity={0.34} roughness={1} depthWrite={false} />
+        </mesh>
+      ))}
+    </group>
+  )
+}
+
 function EnemySilhouette({ typeId, damaged }) {
   const armor = damaged ? "#9e574f" : "#879894"
   const dark = "#354747"
@@ -515,7 +623,9 @@ function Battlefield({ map, status, selectedTowerId, preview, onGroundMove, onGr
       <Ground map={map} selectedTowerId={selectedTowerId} preview={preview} onGroundMove={onGroundMove} onGroundPlace={onGroundPlace} />
       <TerrainProps map={map} />
       <Road map={map} />
-      <Headquarters map={map} baseHealth={status?.baseHealth ?? 100} />
+      {status?.baseHealth <= 0
+        ? <BaseDestruction map={map} />
+        : <Headquarters map={map} baseHealth={status?.baseHealth ?? 100} />}
       {status?.towers.map((tower) => <Tower key={tower.id} tower={tower} enemies={status.enemies} map={map} paused={status.paused} />)}
       {status?.enemies.map((enemy) => <EnemyUnit key={enemy.id} enemy={enemy} map={map} paused={status.paused} />)}
       <ShotEffects shots={status?.shots} map={map} paused={status?.paused ?? false} />

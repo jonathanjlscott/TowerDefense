@@ -311,6 +311,7 @@ class EnemySystemTests(unittest.TestCase):
         previous_path = self.game.game_map["path"]
         previous_base = self.game.game_map["base"].copy()
         self.game.currency = 17
+        self.game.base_health = 12
         self.game.wave = 1
         self.game.phase = "wave_complete"
 
@@ -320,6 +321,7 @@ class EnemySystemTests(unittest.TestCase):
         self.assertEqual(self.game.game_map["base"], previous_base)
         self.assertFalse(self.game.towers)
         self.assertEqual(self.game.currency, 500)
+        self.assertEqual(self.game.base_health, 100)
 
     def test_next_wave_clears_all_placed_towers(self):
         self.game.currency = 10000
@@ -356,11 +358,13 @@ class EnemySystemTests(unittest.TestCase):
         previous_path = self.game.game_map["path"]
         self.game.wave = 4
         self.game.currency = 12
+        self.game.base_health = 1
         self.game.start_wave()
         self.game.new_game()
         self.assertNotEqual(self.game.game_map["path"], previous_path)
         self.assertEqual(self.game.wave, 0)
         self.assertEqual(self.game.currency, 500)
+        self.assertEqual(self.game.base_health, 100)
         self.assertEqual(self.game.phase, "ready")
         self.assertFalse(self.game.enemies)
 

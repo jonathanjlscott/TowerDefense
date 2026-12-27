@@ -116,6 +116,7 @@ class GameSession:
             self.towers.clear()
             self.currency = int(GAME_CONFIG["startingCurrency"])
 
+        self.base_health = int(GAME_CONFIG["startingBaseHealth"])
         self.wave += 1
         self.spawn_queue = self._build_wave_queue(self.wave)
         self.spawn_elapsed = 0
