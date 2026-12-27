@@ -1,0 +1,30 @@
+export const SOUND_MANIFEST = {
+  audioTest: { notes: [523, 659, 784], duration: 0.16, waveform: "triangle", volume: 0.55, cooldown: 0.2 },
+  uiClick: { notes: [640], duration: 0.055, waveform: "sine", volume: 0.28, cooldown: 0.04 },
+  towerSelect: { notes: [520, 760], duration: 0.075, waveform: "triangle", volume: 0.16, cooldown: 0.08 },
+  placement: { notes: [220, 330, 494], duration: 0.11, waveform: "triangle", volume: 0.22, cooldown: 0.12 },
+  invalid: { notes: [260, 190], duration: 0.09, waveform: "sine", volume: 0.2, cooldown: 0.15 },
+  unlock: { notes: [392, 523, 659, 784], duration: 0.16, waveform: "sine", volume: 0.24, cooldown: 0.2 },
+  waveStart: { notes: [196, 294], duration: 0.19, waveform: "triangle", volume: 0.22, cooldown: 0.2 },
+  boss: { notes: [110, 165, 220], duration: 0.24, waveform: "sawtooth", volume: 0.3, cooldown: 0.5 },
+  basicFire: { notes: [180, 120], duration: 0.045, waveform: "square", volume: 0.08, cooldown: 0.09 },
+  rapidFire: { notes: [240, 160], duration: 0.035, waveform: "square", volume: 0.06, cooldown: 0.055 },
+  cannonFire: { notes: [95, 55], duration: 0.18, waveform: "sawtooth", volume: 0.22, cooldown: 0.18 },
+  splashFire: { notes: [150, 80], duration: 0.14, waveform: "sawtooth", volume: 0.18, cooldown: 0.16 },
+  detectorFire: { notes: [880, 660], duration: 0.1, waveform: "sine", volume: 0.13, cooldown: 0.1 },
+  piercingFire: { notes: [1200, 420], duration: 0.12, waveform: "sawtooth", volume: 0.13, cooldown: 0.12 },
+  enemyDestroyed: { notes: [170, 80], duration: 0.12, waveform: "triangle", volume: 0.14, cooldown: 0.08 },
+  baseAttack: { notes: [145, 105], duration: 0.18, waveform: "sawtooth", volume: 0.22, cooldown: 0.8 },
+  lowHealth: { notes: [740, 540], duration: 0.2, waveform: "sine", volume: 0.24, cooldown: 4 },
+  victory: { notes: [392, 494, 587, 784], duration: 0.2, waveform: "sine", volume: 0.26, cooldown: 0.5 },
+  defeat: { notes: [392, 294, 196, 130], duration: 0.23, waveform: "triangle", volume: 0.24, cooldown: 0.5 },
+}
+
+export const TOWER_FIRE_SOUND = {
+  basic: "basicFire",
+  rapid: "rapidFire",
+  cannon: "cannonFire",
+  splash: "splashFire",
+  detector: "detectorFire",
+  piercing: "piercingFire",
+}

@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Backend runtime
+backend/.pytest_cache/
+
+# Visual Studio
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Test and coverage output
+.pytest_cache/
+.coverage
+htmlcov/
+
+# React / Vite
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
